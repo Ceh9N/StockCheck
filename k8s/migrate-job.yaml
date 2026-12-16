@@ -1,0 +1,39 @@
+# Applied by local-up.sh before the web rollout, so replicas never race to migrate.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: stockcheck-migrate
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: stockcheck:local
+          imagePullPolicy: IfNotPresent
+          command: [python, manage.py, migrate, --noinput]
+          envFrom:
+            - secretRef:
+                name: stockcheck-db
+          env:
+            - name: POSTGRES_HOST
+              value: postgres
+            - name: DJANGO_DEBUG
+              value: "0"
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stockcheck
+                  key: django-secret-key
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

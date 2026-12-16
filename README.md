@@ -17,8 +17,11 @@ from the discrepancy a second time.
 
 ## Status
 
-The calculator works and validates input. Results are not saved yet. Next:
-saved receipts, a receipt list and CSV export.
+Calculate shows the result without storing anything. Save validates the input
+again and stores the receipt. The same SKU can be saved only once per delivery.
+Next: a receipt list, SKU filter and CSV export.
+
+There is no sign-in yet, so run it with demo data only.
 
 ## Run locally
 
@@ -34,8 +37,28 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000/.
 
-The defaults are for local development only. Elsewhere, set `DJANGO_DEBUG=0`,
-`DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS` (comma-separated).
+Data is stored in SQLite. The defaults are for local development only. Elsewhere, set `DJANGO_DEBUG=0`,
+`DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS` (comma-separated). Set
+`POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` to use
+PostgreSQL.
+
+## Run on Kubernetes
+
+Requires Docker, [kind](https://kind.sigs.k8s.io/) and kubectl.
+
+```bash
+./k8s/local-up.sh
+kubectl --context kind-portfolio -n stockcheck port-forward service/stockcheck 8080:80
+```
+
+Open http://localhost:8080/. The script creates a local cluster named
+`portfolio` if needed, builds the image, starts PostgreSQL, runs migrations and
+deploys two replicas. Secrets are generated inside the cluster. To remove the
+app and its data:
+
+```bash
+kubectl --context kind-portfolio delete namespace stockcheck
+```
 
 ## Test
 
