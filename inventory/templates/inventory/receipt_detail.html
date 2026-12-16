@@ -1,0 +1,15 @@
+{% extends "inventory/base.html" %}
+{% block title %}Delivery {{ receipt.delivery_number }} | StockCheck{% endblock %}
+{% block content %}
+  <h1>Receipt saved</h1>
+  <dl>
+    <dt>Delivery number</dt><dd>{{ receipt.delivery_number }}</dd>
+    <dt>SKU</dt><dd>{{ receipt.sku }}</dd>
+    <dt>Expected units</dt><dd>{{ receipt.expected }}</dd>
+    <dt>Received units</dt><dd>{{ receipt.received }}</dd>
+    <dt>Damaged units</dt><dd>{{ receipt.damaged }}</dd>
+    <dt>Created</dt><dd>{{ receipt.created_at|date:"Y-m-d H:i e" }}</dd>
+  </dl>
+  {% include "inventory/_result.html" with result=receipt.reconciliation %}
+  <p><a href="{% url 'inventory:reconcile' %}">Check another delivery</a></p>
+{% endblock %}

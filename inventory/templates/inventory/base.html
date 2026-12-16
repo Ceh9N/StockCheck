@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}StockCheck{% endblock %}</title>
+  <style>
+    body { font: 1rem/1.5 system-ui, sans-serif; max-width: 30rem; margin: 2rem auto; padding: 0 1rem; color: #1c2430; }
+    label { display: block; font-weight: 600; }
+    input { font: inherit; width: 100%; box-sizing: border-box; padding: .5rem; border: 1px solid #7a8594; border-radius: 4px; }
+    button { font: inherit; padding: .6rem 1.2rem; border: 0; border-radius: 4px; background: #1d5c4a; color: #fff; cursor: pointer; }
+    dl { display: grid; grid-template-columns: 1fr auto; gap: .5rem; padding-top: 1rem; border-top: 1px solid #c5ccd5; }
+    dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .helptext { color: #566170; font-size: .9rem; }
+    .errorlist { color: #a3261b; margin: 0; padding: 0; list-style: none; }
+  </style>
+</head>
+<body>
+{% block content %}{% endblock %}
+</body>
+</html>

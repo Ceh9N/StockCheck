@@ -1,7 +1,10 @@
-from django.test import SimpleTestCase
+from unittest.mock import patch
+
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from .forms import DeliveryForm
+from .forms import ReceiptForm
+from .models import Receipt
 from .services import Reconciliation, reconcile
 
 
@@ -24,41 +27,97 @@ class ReconcileTests(SimpleTestCase):
                 reconcile(*quantities)
 
 
-class DeliveryFormTests(SimpleTestCase):
-    def test_negative_quantities_are_rejected(self):
-        for field in ('expected', 'received', 'damaged'):
-            data = {'expected': 5, 'received': 5, 'damaged': 0, field: -1}
-            with self.subTest(field=field):
-                self.assertIn(field, DeliveryForm(data).errors)
+class ReconcileViewTests(TestCase):
+    data = {
+        'delivery_number': 'D-1',
+        'sku': 'SKU-1',
+        'expected': 528,
+        'received': 520,
+        'damaged': 6,
+    }
 
-    def test_damaged_may_equal_but_not_exceed_received(self):
-        self.assertTrue(
-            DeliveryForm({'expected': 5, 'received': 5, 'damaged': 5}).is_valid()
+    def submit(self, action, **overrides):
+        return self.client.post(
+            reverse('inventory:reconcile'),
+            self.data | overrides | {'action': action},
         )
-        form = DeliveryForm({'expected': 5, 'received': 5, 'damaged': 6})
-        self.assertIn('damaged', form.errors)
 
-
-class ReconcileViewTests(SimpleTestCase):
-    def setUp(self):
-        self.url = reverse('inventory:reconcile')
+    def assert_not_saved(self, response, field, count=0):
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(field, response.context['form'].errors)
+        self.assertIsNone(response.context['result'])
+        self.assertEqual(Receipt.objects.count(), count)
 
     def test_page_opens_without_result_or_errors(self):
-        response = self.client.get(self.url)
+        response = self.client.get(reverse('inventory:reconcile'))
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.context['result'])
         self.assertFalse(response.context['form'].errors)
 
-    def test_calculate_shows_result(self):
-        response = self.client.post(
-            self.url, {'expected': 528, 'received': 520, 'damaged': 6}
-        )
+    def test_calculate_shows_result_without_saving(self):
+        response = self.submit('calculate')
         self.assertContains(response, '<dd>514</dd>', html=True)
         self.assertContains(response, '<dd>-8</dd>', html=True)
+        self.assertEqual(Receipt.objects.count(), 0)
 
-    def test_invalid_input_shows_error_without_result(self):
-        for data in ({}, {'expected': 5, 'received': 5, 'damaged': 6}):
-            with self.subTest(data=data):
-                response = self.client.post(self.url, data)
-                self.assertTrue(response.context['form'].errors)
-                self.assertIsNone(response.context['result'])
+    def test_calculate_does_not_need_identifiers(self):
+        response = self.submit('calculate', delivery_number='', sku='')
+        self.assertContains(response, '<dd>514</dd>', html=True)
+
+    def test_calculate_works_for_a_saved_line(self):
+        self.submit('save')
+        response = self.submit('calculate')
+        self.assertContains(response, '<dd>514</dd>', html=True)
+        self.assertEqual(Receipt.objects.count(), 1)
+
+    def test_unknown_action_does_not_save(self):
+        self.submit('other')
+        self.assertEqual(Receipt.objects.count(), 0)
+
+    def test_save_redirects_and_refresh_does_not_duplicate(self):
+        response = self.submit('save')
+        receipt = Receipt.objects.get()
+        url = reverse('inventory:receipt-detail', args=[receipt.pk])
+        self.assertRedirects(response, url)
+        for _ in range(2):
+            page = self.client.get(url)
+            self.assertContains(page, '<dd>514</dd>', html=True)
+            self.assertContains(page, '<dd>-8</dd>', html=True)
+        self.assertEqual(Receipt.objects.count(), 1)
+
+    def test_invalid_quantities_are_rejected(self):
+        for action in ('calculate', 'save'):
+            for field, value in [
+                ('expected', -1),
+                ('received', -1),
+                ('damaged', -1),
+                ('damaged', 521),
+                ('expected', ''),
+                ('expected', 10**20),
+            ]:
+                with self.subTest(action=action, field=field, value=value):
+                    self.assert_not_saved(
+                        self.submit(action, **{field: value}), field
+                    )
+
+    def test_save_requires_identifiers(self):
+        for field in ('delivery_number', 'sku'):
+            with self.subTest(field=field):
+                self.assert_not_saved(self.submit('save', **{field: ' '}), field)
+
+    def test_saving_the_same_line_twice_is_rejected(self):
+        self.submit('save')
+        self.assert_not_saved(self.submit('save'), '__all__', count=1)
+
+    def test_line_saved_by_a_concurrent_request_is_rejected(self):
+        self.submit('save')
+        # Skip form validation to reach the database constraint.
+        with patch.object(ReceiptForm, 'validate_constraints'):
+            response = self.submit('save')
+        self.assert_not_saved(response, '__all__', count=1)
+
+
+class HealthTests(SimpleTestCase):
+    def test_healthz_responds(self):
+        response = self.client.get(reverse('inventory:healthz'))
+        self.assertEqual(response.status_code, 200)
