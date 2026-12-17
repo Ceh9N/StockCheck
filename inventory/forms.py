@@ -13,8 +13,14 @@ class ReceiptForm(forms.ModelForm):
     class Meta:
         model = Receipt
         fields = ['delivery_number', 'sku', 'expected', 'received', 'damaged']
+        identifier = {'autocomplete': 'off', 'spellcheck': 'false', 'autocapitalize': 'characters'}
+        widgets = {
+            'delivery_number': forms.TextInput(attrs=identifier),
+            'sku': forms.TextInput(attrs=identifier),
+        }
 
     def __init__(self, *args, calculate_only=False, **kwargs):
+        kwargs.setdefault('label_suffix', '')
         super().__init__(*args, **kwargs)
         self.calculate_only = calculate_only
         if calculate_only:

@@ -1,5 +1,13 @@
-<dl class="narrow">
-  <dt>Accepted units</dt><dd>{{ result.accepted }}</dd>
-  <dt>Physical discrepancy</dt><dd>{% if result.discrepancy > 0 %}+{% endif %}{{ result.discrepancy }}</dd>
+<dl class="figures">
+  <div>
+    <dt>Accepted units</dt><dd>{{ result.accepted }}</dd>
+    <p>{{ q.received }} received − {{ q.damaged }} damaged</p>
+  </div>
+  <div>
+    <dt>Physical discrepancy</dt><dd>{% if result.discrepancy > 0 %}+{{ result.discrepancy }}{% elif result.discrepancy < 0 %}−{{ result.difference }}{% else %}0{% endif %}</dd>
+    <p>{{ q.received }} received − {{ q.expected }} expected</p>
+  </div>
 </dl>
-<p>{% if result.discrepancy < 0 %}Fewer units arrived than expected.{% elif result.discrepancy > 0 %}More units arrived than expected.{% else %}The delivered quantity matches the order.{% endif %}</p>
+<p>{% include "inventory/_status.html" %}
+  <span class="muted">{% if result.status == 'shortage' %}{{ result.difference }} unit{{ result.difference|pluralize }} never arrived.{% elif result.status == 'surplus' %}{{ result.difference }} more unit{{ result.difference|pluralize }} arrived than ordered.{% else %}Every ordered unit arrived.{% endif %}{% if q.damaged %} Damaged units arrived, so they lower accepted units but not the discrepancy.{% endif %}</span>
+</p>

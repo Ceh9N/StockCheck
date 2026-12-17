@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.contrib import messages
 from django.core.paginator import Paginator
 from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -25,6 +26,7 @@ def reconcile_delivery(request):
                     # Another request saved the same line after validation.
                     form.add_error(None, 'This SKU is already saved for this delivery.')
                 else:
+                    messages.success(request, 'Receipt saved.')
                     return redirect('inventory:receipt-detail', pk=receipt.pk)
             else:
                 data = form.cleaned_data

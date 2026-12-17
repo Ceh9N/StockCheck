@@ -1,59 +1,72 @@
 {% extends "inventory/base.html" %}
 {% block title %}Receipts | StockCheck{% endblock %}
 {% block content %}
+  <p class="eyebrow">Saved checks</p>
   <h1>Receipts</h1>
-  <form method="get" class="search" role="search">
-    <div>
-      <label for="sku">SKU contains</label>
-      <input id="sku" name="sku" value="{{ sku }}" maxlength="64">
+  <p class="lead">{{ page.paginator.count }} receipt{{ page.paginator.count|pluralize }}{% if sku %} with SKU containing “{{ sku }}”{% endif %}{% if page.paginator.count %}, newest first{% endif %}.</p>
+  <div class="toolbar">
+    <form method="get" class="search" role="search">
+      <div>
+        <label for="sku">SKU contains</label>
+        <input id="sku" name="sku" value="{{ sku }}" maxlength="64" autocomplete="off" spellcheck="false">
+      </div>
+      <button type="submit" class="secondary">Filter</button>
+    </form>
+    <div class="actions">
+      {% if sku %}<a href="{% url 'inventory:receipt-list' %}">Clear filter</a>{% endif %}
+      {% if page.paginator.count %}<a class="button secondary" href="{% url 'inventory:receipt-export' %}{% if sku %}?sku={{ sku|urlencode }}{% endif %}" download>Download CSV</a>{% endif %}
     </div>
-    <button type="submit">Filter</button>
-  </form>
-  <p>
-    {{ page.paginator.count }} receipt{{ page.paginator.count|pluralize }}{% if sku %} matching “{{ sku }}”. <a href="{% url 'inventory:receipt-list' %}">Clear filter</a>{% endif %}.
-    {% if page.paginator.count %}<a href="{% url 'inventory:receipt-export' %}{% if sku %}?sku={{ sku|urlencode }}{% endif %}">Download CSV</a>{% endif %}
-  </p>
+  </div>
   {% if page.object_list %}
   <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Created</th>
-          <th scope="col">Delivery</th>
-          <th scope="col">SKU</th>
-          <th scope="col" class="num">Expected</th>
-          <th scope="col" class="num">Received</th>
-          <th scope="col" class="num">Damaged</th>
-          <th scope="col" class="num">Accepted</th>
-          <th scope="col" class="num">Discrepancy</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for receipt in page.object_list %}
-        {% with result=receipt.reconciliation %}
-        <tr>
-          <td><a href="{% url 'inventory:receipt-detail' receipt.pk %}">{{ receipt.created_at|date:"Y-m-d H:i" }}</a></td>
-          <td>{{ receipt.delivery_number }}</td>
-          <td>{{ receipt.sku }}</td>
-          <td class="num">{{ receipt.expected }}</td>
-          <td class="num">{{ receipt.received }}</td>
-          <td class="num">{{ receipt.damaged }}</td>
-          <td class="num">{{ result.accepted }}</td>
-          <td class="num">{% if result.discrepancy > 0 %}+{% endif %}{{ result.discrepancy }}</td>
-        </tr>
-        {% endwith %}
-        {% endfor %}
-      </tbody>
-    </table>
+  <table>
+    <caption class="skip">Receipts{% if sku %} with SKU containing “{{ sku }}”{% endif %}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Saved</th>
+        <th scope="col">Delivery</th>
+        <th scope="col">SKU</th>
+        <th scope="col" class="r">Expected</th>
+        <th scope="col" class="r">Received</th>
+        <th scope="col" class="r">Damaged</th>
+        <th scope="col" class="r">Accepted</th>
+        <th scope="col">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for receipt in page.object_list %}
+      {% with result=receipt.reconciliation %}
+      <tr>
+        <td data-label="Saved"><a href="{% url 'inventory:receipt-detail' receipt.pk %}"><time datetime="{{ receipt.created_at|date:'c' }}">{{ receipt.created_at|date:"j M, H:i" }}</time></a></td>
+        <td data-label="Delivery">{{ receipt.delivery_number }}</td>
+        <td data-label="SKU">{{ receipt.sku }}</td>
+        <td data-label="Expected" class="num r">{{ receipt.expected }}</td>
+        <td data-label="Received" class="num r">{{ receipt.received }}</td>
+        <td data-label="Damaged" class="num r">{{ receipt.damaged }}</td>
+        <td data-label="Accepted" class="num r">{{ result.accepted }}</td>
+        <td data-label="Status">{% include "inventory/_status.html" %}</td>
+      </tr>
+      {% endwith %}
+      {% endfor %}
+    </tbody>
+  </table>
   </div>
   {% if page.has_other_pages %}
-  <nav aria-label="Pages">
-    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if sku %}&amp;sku={{ sku|urlencode }}{% endif %}">Previous</a>{% endif %}
+  <nav class="pager" aria-label="Pages">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if sku %}&amp;sku={{ sku|urlencode }}{% endif %}">← Previous</a>{% endif %}
     <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if sku %}&amp;sku={{ sku|urlencode }}{% endif %}">Next</a>{% endif %}
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if sku %}&amp;sku={{ sku|urlencode }}{% endif %}">Next →</a>{% endif %}
   </nav>
   {% endif %}
-  {% elif not sku %}
-  <p class="muted">Nothing saved yet. <a href="{% url 'inventory:reconcile' %}">Check a delivery</a> and press Save.</p>
+  {% elif sku %}
+  <div class="empty">
+    <p>No receipts have an SKU containing “{{ sku }}”.</p>
+    <a class="button secondary" href="{% url 'inventory:receipt-list' %}">Show all receipts</a>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p>Nothing saved yet. Check a delivery and press <strong>Save receipt</strong>.</p>
+    <a class="button primary" href="{% url 'inventory:reconcile' %}">New check</a>
+  </div>
   {% endif %}
 {% endblock %}

@@ -1,0 +1,1 @@
+{% if result.status == 'shortage' %}<span class="status status-shortage">Shortage {{ result.difference }}</span>{% elif result.status == 'surplus' %}<span class="status status-surplus">Surplus {{ result.difference }}</span>{% else %}<span class="status status-match">Matches order</span>{% endif %}

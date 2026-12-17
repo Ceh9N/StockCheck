@@ -20,8 +20,10 @@ class ReceiptListTests(TestCase):
         response = self.client.get(reverse('inventory:receipt-list'))
         skus = [r.sku for r in response.context['page'].object_list]
         self.assertEqual(skus, ['NEW', 'OLD'])
-        self.assertContains(response, '<td class="num">514</td>', html=True)
-        self.assertContains(response, '<td class="num">-8</td>', html=True)
+        self.assertContains(
+            response, '<td data-label="Accepted" class="num r">514</td>', html=True
+        )
+        self.assertContains(response, 'Shortage 8')
 
     def test_filter_by_sku_ignores_case_and_matches_part(self):
         create_receipt(sku='MILK-1L')
@@ -43,6 +45,12 @@ class ReceiptListTests(TestCase):
         response = self.client.get(reverse('inventory:receipt-list'))
         self.assertNotContains(response, 'Download CSV')
         self.assertContains(response, 'Nothing saved yet')
+
+    def test_filter_without_matches_offers_to_clear_it(self):
+        create_receipt(sku='BREAD')
+        response = self.client.get(reverse('inventory:receipt-list'), {'sku': 'milk'})
+        self.assertContains(response, 'No receipts have an SKU containing')
+        self.assertNotContains(response, 'Download CSV')
 
 
 class ReceiptExportTests(TestCase):

@@ -8,6 +8,18 @@ class Reconciliation:
     accepted: int
     discrepancy: int
 
+    @property
+    def status(self) -> str:
+        if self.discrepancy < 0:
+            return 'shortage'
+        if self.discrepancy > 0:
+            return 'surplus'
+        return 'match'
+
+    @property
+    def difference(self) -> int:
+        return abs(self.discrepancy)
+
 
 def reconcile(expected: int, received: int, damaged: int) -> Reconciliation:
     """Compare a delivery with its order.

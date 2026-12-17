@@ -1,15 +1,21 @@
 {% extends "inventory/base.html" %}
-{% block title %}Delivery {{ receipt.delivery_number }} | StockCheck{% endblock %}
+{% block title %}Delivery {{ receipt.delivery_number }}, {{ receipt.sku }} | StockCheck{% endblock %}
 {% block content %}
-  <h1>Receipt</h1>
-  <dl class="narrow">
-    <dt>Delivery number</dt><dd>{{ receipt.delivery_number }}</dd>
+  <p class="eyebrow">Receipt #{{ receipt.pk }}</p>
+  <h1>Delivery {{ receipt.delivery_number }}</h1>
+  <dl class="facts">
     <dt>SKU</dt><dd>{{ receipt.sku }}</dd>
-    <dt>Expected units</dt><dd>{{ receipt.expected }}</dd>
-    <dt>Received units</dt><dd>{{ receipt.received }}</dd>
-    <dt>Damaged units</dt><dd>{{ receipt.damaged }}</dd>
-    <dt>Created</dt><dd>{{ receipt.created_at|date:"Y-m-d H:i e" }}</dd>
+    <dt>Expected units</dt><dd class="num">{{ receipt.expected }}</dd>
+    <dt>Received units</dt><dd class="num">{{ receipt.received }}</dd>
+    <dt>Damaged units</dt><dd class="num">{{ receipt.damaged }}</dd>
+    <dt>Saved</dt><dd><time datetime="{{ receipt.created_at|date:'c' }}">{{ receipt.created_at|date:"j M Y, H:i e" }}</time></dd>
   </dl>
-  {% include "inventory/_result.html" with result=receipt.reconciliation %}
-  <p><a href="{% url 'inventory:receipt-list' %}">All receipts</a></p>
+  <section class="result" aria-labelledby="result-heading">
+    <h2 id="result-heading">Result</h2>
+    {% include "inventory/_result.html" with result=receipt.reconciliation q=receipt %}
+  </section>
+  <div class="actions">
+    <a class="button secondary" href="{% url 'inventory:receipt-list' %}">All receipts</a>
+    <a class="button primary" href="{% url 'inventory:reconcile' %}">New check</a>
+  </div>
 {% endblock %}

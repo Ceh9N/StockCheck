@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY manage.py .
 COPY config config
 COPY inventory inventory
+COPY templates templates
 
 RUN useradd --uid 10001 --no-create-home app
 USER 10001

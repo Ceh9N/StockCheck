@@ -21,6 +21,13 @@ class ReconcileTests(SimpleTestCase):
             Reconciliation(accepted=12, discrepancy=2),
         )
 
+    def test_status_and_difference(self):
+        cases = [((528, 520, 6), 'shortage', 8), ((10, 12, 0), 'surplus', 2), ((5, 5, 5), 'match', 0)]
+        for quantities, status, difference in cases:
+            with self.subTest(quantities=quantities):
+                result = reconcile(*quantities)
+                self.assertEqual((result.status, result.difference), (status, difference))
+
     def test_invalid_quantities_are_rejected(self):
         for quantities in [(-1, 0, 0), (0, -1, 0), (5, 5, -1), (5, 5, 6)]:
             with self.subTest(quantities=quantities), self.assertRaises(ValueError):
@@ -57,7 +64,7 @@ class ReconcileViewTests(TestCase):
     def test_calculate_shows_result_without_saving(self):
         response = self.submit('calculate')
         self.assertContains(response, '<dd>514</dd>', html=True)
-        self.assertContains(response, '<dd>-8</dd>', html=True)
+        self.assertContains(response, '<dd>−8</dd>', html=True)
         self.assertEqual(Receipt.objects.count(), 0)
 
     def test_calculate_does_not_need_identifiers(self):
@@ -78,11 +85,13 @@ class ReconcileViewTests(TestCase):
         response = self.submit('save')
         receipt = Receipt.objects.get()
         url = reverse('inventory:receipt-detail', args=[receipt.pk])
-        self.assertRedirects(response, url)
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+        self.assertContains(self.client.get(url), 'Receipt saved.')
         for _ in range(2):
             page = self.client.get(url)
             self.assertContains(page, '<dd>514</dd>', html=True)
-            self.assertContains(page, '<dd>-8</dd>', html=True)
+            self.assertContains(page, '<dd>−8</dd>', html=True)
+        self.assertNotContains(page, 'Receipt saved.')
         self.assertEqual(Receipt.objects.count(), 1)
 
     def test_invalid_quantities_are_rejected(self):
@@ -121,3 +130,10 @@ class HealthTests(SimpleTestCase):
     def test_healthz_responds(self):
         response = self.client.get(reverse('inventory:healthz'))
         self.assertEqual(response.status_code, 200)
+
+
+class ErrorPageTests(TestCase):
+    def test_missing_receipt_uses_styled_404(self):
+        response = self.client.get(reverse('inventory:receipt-detail', args=[999]))
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, 'This page does not exist', status_code=404)
