@@ -19,7 +19,9 @@ from the discrepancy a second time.
 
 Calculate shows the result without storing anything. Save validates the input
 again and stores the receipt. The same SKU can be saved only once per delivery.
-Next: a receipt list, SKU filter and CSV export.
+Saved receipts are listed newest first, can be filtered by SKU and exported
+to CSV with the same filter. Text cells that a spreadsheet could run as a
+formula are prefixed with an apostrophe.
 
 There is no sign-in yet, so run it with demo data only.
 

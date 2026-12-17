@@ -1,0 +1,59 @@
+{% extends "inventory/base.html" %}
+{% block title %}Receipts | StockCheck{% endblock %}
+{% block content %}
+  <h1>Receipts</h1>
+  <form method="get" class="search" role="search">
+    <div>
+      <label for="sku">SKU contains</label>
+      <input id="sku" name="sku" value="{{ sku }}" maxlength="64">
+    </div>
+    <button type="submit">Filter</button>
+  </form>
+  <p>
+    {{ page.paginator.count }} receipt{{ page.paginator.count|pluralize }}{% if sku %} matching “{{ sku }}”. <a href="{% url 'inventory:receipt-list' %}">Clear filter</a>{% endif %}.
+    {% if page.paginator.count %}<a href="{% url 'inventory:receipt-export' %}{% if sku %}?sku={{ sku|urlencode }}{% endif %}">Download CSV</a>{% endif %}
+  </p>
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Created</th>
+          <th scope="col">Delivery</th>
+          <th scope="col">SKU</th>
+          <th scope="col" class="num">Expected</th>
+          <th scope="col" class="num">Received</th>
+          <th scope="col" class="num">Damaged</th>
+          <th scope="col" class="num">Accepted</th>
+          <th scope="col" class="num">Discrepancy</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for receipt in page.object_list %}
+        {% with result=receipt.reconciliation %}
+        <tr>
+          <td><a href="{% url 'inventory:receipt-detail' receipt.pk %}">{{ receipt.created_at|date:"Y-m-d H:i" }}</a></td>
+          <td>{{ receipt.delivery_number }}</td>
+          <td>{{ receipt.sku }}</td>
+          <td class="num">{{ receipt.expected }}</td>
+          <td class="num">{{ receipt.received }}</td>
+          <td class="num">{{ receipt.damaged }}</td>
+          <td class="num">{{ result.accepted }}</td>
+          <td class="num">{% if result.discrepancy > 0 %}+{% endif %}{{ result.discrepancy }}</td>
+        </tr>
+        {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+  <nav aria-label="Pages">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if sku %}&amp;sku={{ sku|urlencode }}{% endif %}">Previous</a>{% endif %}
+    <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if sku %}&amp;sku={{ sku|urlencode }}{% endif %}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% elif not sku %}
+  <p class="muted">Nothing saved yet. <a href="{% url 'inventory:reconcile' %}">Check a delivery</a> and press Save.</p>
+  {% endif %}
+{% endblock %}

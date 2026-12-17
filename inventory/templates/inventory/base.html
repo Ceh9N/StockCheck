@@ -5,17 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}StockCheck{% endblock %}</title>
   <style>
-    body { font: 1rem/1.5 system-ui, sans-serif; max-width: 30rem; margin: 2rem auto; padding: 0 1rem; color: #1c2430; }
+    body { font: 1rem/1.5 system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; color: #1c2430; }
     label { display: block; font-weight: 600; }
     input { font: inherit; width: 100%; box-sizing: border-box; padding: .5rem; border: 1px solid #7a8594; border-radius: 4px; }
     button { font: inherit; padding: .6rem 1.2rem; border: 0; border-radius: 4px; background: #1d5c4a; color: #fff; cursor: pointer; }
     dl { display: grid; grid-template-columns: 1fr auto; gap: .5rem; padding-top: 1rem; border-top: 1px solid #c5ccd5; }
     dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
     .helptext { color: #566170; font-size: .9rem; }
+    form, .narrow { max-width: 30rem; }
+    nav { display: flex; gap: 1rem; padding-bottom: .75rem; border-bottom: 1px solid #c5ccd5; }
+    a { color: #1d5c4a; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { padding: .4rem .6rem; border-bottom: 1px solid #c5ccd5; text-align: left; white-space: nowrap; }
+    th.num, td.num { text-align: right; }
+    .search { display: flex; gap: .5rem; align-items: end; }
+    .search div { flex: 1; }
+    .muted { color: #566170; }
     .errorlist { color: #a3261b; margin: 0; padding: 0; list-style: none; }
   </style>
 </head>
 <body>
+  <nav aria-label="Main">
+    <a href="{% url 'inventory:reconcile' %}">New check</a>
+    <a href="{% url 'inventory:receipt-list' %}">Receipts</a>
+  </nav>
 {% block content %}{% endblock %}
 </body>
 </html>
